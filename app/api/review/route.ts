@@ -51,7 +51,7 @@ export async function POST(req: Request) {
   const cfg = config();
   const demo = body.demo === true;
   if (!demo && !cfg.key) {
-    return json("No FIREWORKS_API_KEY on the server. Use Demo mode, or add the key to .env.local.", 400);
+    return json("Live review is not configured on this server (no FIREWORKS_API_KEY). Use Demo mode, or set the key as an environment variable.", 400);
   }
 
   let rawDiff = "";

@@ -14,8 +14,8 @@ Raw LLM findings are not trusted: a guardrail layer drops findings about files t
 Verified live on a real Fireworks account on public PRs: 4 agents, typically 4–10s wall, ~$0.002–0.005 per review at Fireworks' published rates. Built entirely inside Fireworks Nexus.
 
 ## Links to fill in
-- Repo: `https://github.com/sanjib292/swarmreview` (public once pushed)
-- Live demo: `<Vercel URL>` (add `/?demo=1` for an auto-running demo link)
+- Repo: https://github.com/sanjib292/swarmreview (public)
+- Live demo: https://swarmreview.vercel.app (demo mode works now; live mode needs `FIREWORKS_API_KEY` set in Vercel). Auto-running demo link: https://swarmreview.vercel.app/?demo=1
 - Video: `<link>`
 
 ## Architecture (one paragraph for the form)

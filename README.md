@@ -3,6 +3,7 @@
 **Four AI reviewers. One PR. Seconds.** Security, performance, correctness and test specialists review a diff *in parallel* on Fireworks AI. Findings are merged, deduped, checked against the diff for false positives, and ranked with fix suggestions, streamed live with cost and latency per agent.
 
 > Fireworks Ultra-fast Buildathon · solo Indie entry · built entirely inside Fireworks Nexus.
+> **Live demo:** https://swarmreview.vercel.app · auto-run: https://swarmreview.vercel.app/?demo=1
 
 ![SwarmReview landing page with swarm visualisation](docs/screenshot-hero.png)
 ![Ranked findings, dashboard and per-agent cards (demo data)](docs/screenshot-results.png)

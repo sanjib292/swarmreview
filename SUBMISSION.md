@@ -16,7 +16,7 @@ Verified live on a real Fireworks account on public PRs: 4 agents, typically 4�
 ## Links to fill in
 - Repo: https://github.com/sanjib292/swarmreview (public)
 - Live demo: https://swarmreview.vercel.app (demo mode works now; live mode needs `FIREWORKS_API_KEY` set in Vercel). Auto-running demo link: https://swarmreview.vercel.app/?demo=1
-- Video: `<link>`
+- Video: https://youtu.be/Q13Bo4KPL1U
 
 ## Architecture (one paragraph for the form)
 Next.js App Router. `POST /api/review` prepares the diff (drops lockfiles/binaries, caps size), fans out four agents in parallel to the Fireworks OpenAI-compatible streaming endpoint, forwards tokens to the browser as NDJSON, verifies and merges findings, and emits per-agent stats. Models are discovered per API key and routed by task, with bounded failover. Diagram in README.
@@ -38,8 +38,9 @@ Tips: record at 1280×800, have the live PR URL pre-pasted, rehearse once (live 
 - [ ] Repo public, README renders, screenshots visible, no `.env*` committed
 - [ ] Vercel site loads; `FIREWORKS_API_KEY` set in Vercel env (never in the repo); live review works on the deployed URL, or demo-only noted
 - [ ] `/?demo=1` works on the deployed URL
-- [ ] Record the video in your own voice, under 3:00, upload (YouTube unlisted or as the form requires)
-- [ ] Fill the form with title, tagline, description, repo, demo URL, video
+- [x] Video recorded, under 3:00, uploaded: https://youtu.be/Q13Bo4KPL1U
+- [x] Nexus screenshots captured (Analytics → Usage, then Savings)
+- [ ] Fill the form with title, tagline, description, repo, demo URL, video, Nexus screenshots and note (form opens tonight)
 - [ ] Confirm all coding was done inside Nexus (nothing external)
 - [ ] Submit on the 20th, leave the 21st as buffer
 - [ ] Nexus Pro is free through 25 Dec: **cancel before 26 Dec** ($8 charge)

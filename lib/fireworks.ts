@@ -1,4 +1,5 @@
 import type { Config } from "./models";
+import { plainMessage } from "./preview";
 
 export interface StreamResult {
   text: string;
@@ -29,7 +30,7 @@ export function friendlyError(e: unknown): string {
     if (e.status >= 500) return `Fireworks had a server error (${e.status}). Retry shortly.`;
   }
   if (e instanceof Error && e.name === "TimeoutError") return "Fireworks timed out.";
-  return e instanceof Error ? e.message : "Agent failed";
+  return plainMessage(e instanceof Error ? e.message : "Agent failed");
 }
 
 async function streamOne(opts: {
@@ -61,7 +62,7 @@ async function streamOne(opts: {
   });
   if (!res.ok || !res.body) {
     const body = await res.text().catch(() => "");
-    throw new FireworksError(`Fireworks ${res.status}: ${body.slice(0, 200)}`, res.status);
+    throw new FireworksError(plainMessage(`Fireworks ${res.status}: ${body.slice(0, 400)}`), res.status);
   }
   const reader = res.body.getReader();
   const decoder = new TextDecoder();

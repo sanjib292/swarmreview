@@ -6,7 +6,7 @@ import { SwarmViz, type VizStatus } from "@/components/SwarmViz";
 import { AGENTS } from "@/lib/agents";
 import { SAMPLE_DIFF } from "@/lib/demo";
 import { toMarkdown, shareText, type ReportInput } from "@/lib/report";
-import { streamTitles } from "@/lib/preview";
+import { plainMessage, streamTitles } from "@/lib/preview";
 import { BASELINE, computeSavings, describeCostDelta } from "@/lib/savings";
 import type { AgentId, AgentStats, MergedFinding, ReviewEvent, Severity } from "@/lib/types";
 
@@ -49,6 +49,12 @@ export default function Home() {
     const q = new URLSearchParams(window.location.search);
     if (q.get("shot") === "results") setShot(true);
     if (q.get("demo") === "1") setTimeout(() => runRef.current?.(true), 300);
+    const pr = q.get("pr"); // ?pr=<github PR url> prefills and runs a live review
+    if (pr) {
+      setTab("pr");
+      setPrUrl(pr);
+      setTimeout(() => runRef.current?.(false), 900);
+    }
   }, []);
   useEffect(() => {
     fetch("/api/health").then((r) => r.json()).then(setHealth).catch(() => setHealth({ live: false }));
@@ -76,10 +82,10 @@ export default function Home() {
         patch(e.agent, { status: "done", count: e.findings.length, stats: e.stats, model: e.stats.model, latencyMs: e.stats.latencyMs });
         break;
       case "agent_error":
-        patch(e.agent, { status: "error", error: e.message, latencyMs: e.latencyMs });
+        patch(e.agent, { status: "error", error: plainMessage(e.message), latencyMs: e.latencyMs });
         break;
       case "notice":
-        setNotices((n) => [...n, e.message]);
+        setNotices((n) => [...n, plainMessage(e.message)]);
         break;
       case "merged":
         setFindings(e.findings);
@@ -115,7 +121,7 @@ export default function Home() {
         });
         if (!res.ok || !res.body) {
           const j = await res.json().catch(() => ({}));
-          throw new Error(j.error ?? `Request failed (${res.status})`);
+          throw new Error(plainMessage(j.error ?? `Request failed (${res.status})`));
         }
         const reader = res.body.getReader();
         const dec = new TextDecoder();
@@ -132,7 +138,7 @@ export default function Home() {
           }
         }
       } catch (e) {
-        if ((e as Error).name !== "AbortError") setError((e as Error).message);
+        if ((e as Error).name !== "AbortError") setError(plainMessage((e as Error).message));
       } finally {
         setRunning(false);
       }
@@ -257,7 +263,7 @@ export default function Home() {
           <button role="tab" aria-selected={tab === "diff"} className={`tab ${tab === "diff" ? "on" : ""}`} onClick={() => setTab("diff")}>Paste diff</button>
           <button role="tab" aria-selected={tab === "pr"} className={`tab ${tab === "pr" ? "on" : ""}`} onClick={() => setTab("pr")}>GitHub PR URL</button>
           <span className="spacer" />
-          <span className={`pill ${liveReady ? "ok" : "warn"}`} title={health?.routing ? JSON.stringify(health.routing) : undefined}>
+          <span className={`pill ${liveReady ? "ok" : "warn"}`} title={health?.routing ? AGENTS.map((a) => `${a.name}: ${health.routing?.[a.id] ?? "?"}`).join(" · ") : undefined}>
             {health === null ? "checking…" : liveReady ? "● Live: Fireworks connected" : "○ Demo only: no API key"}
           </span>
         </div>

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { parseDiff, prepareDiff } from "./diff";
 import { toMarkdown } from "./report";
 import { computeSavings, describeCostDelta } from "./savings";
-import { streamTitles } from "./preview";
+import { plainMessage, streamTitles } from "./preview";
+import { friendlyError, FireworksError } from "./fireworks";
 
 const D = `diff --git a/a.ts b/a.ts
 --- a/a.ts
@@ -87,4 +88,21 @@ test("streamTitles extracts titles from partial JSON and hides raw text", () => 
   assert.deepEqual(streamTitles(partial), ["SQL injection in get()", 'N+1 "posts" query']);
   assert.deepEqual(streamTitles('{"findings":[{"tit'), []);
   assert.deepEqual(streamTitles(""), []);
+});
+
+test("plainMessage never lets raw JSON reach the UI", () => {
+  const raw = 'Fireworks 400: {"error":{"message":"max_tokens too large","code":"BAD","type":"invalid"}}';
+  const out = plainMessage(raw);
+  assert.ok(!/[{}"]/.test(out), out);
+  assert.match(out, /Fireworks 400/);
+  assert.match(out, /max_tokens too large/);
+  assert.equal(plainMessage('{"foo":"bar"}').includes("{"), false);
+  assert.equal(plainMessage("Plain message stays"), "Plain message stays");
+});
+
+test("friendlyError maps statuses and sanitises unknown bodies", () => {
+  assert.match(friendlyError(new FireworksError("x", 401)), /rejected the API key/);
+  assert.match(friendlyError(new FireworksError("x", 429)), /rate limit/);
+  const odd = friendlyError(new FireworksError('Fireworks 418: {"error":{"message":"teapot"}}', 418));
+  assert.ok(!/[{}]/.test(odd), odd);
 });

@@ -46,3 +46,22 @@ export function computeSavings(stats: AgentStats[], wallMs: number): Savings {
     speedVsBaseline: wallMs > 0 ? baselineMs / wallMs : 1,
   };
 }
+
+export interface CostDelta {
+  /** Bold part, e.g. "76%" or "2.3×" */
+  strong: string;
+  /** Rest of the phrase, e.g. "cheaper than" */
+  rest: string;
+  /** Signed saving in percent (positive = swarm is cheaper); NaN when there is no baseline */
+  savedPct: number;
+}
+
+/** Honest, never-negative-sounding phrasing of swarm cost vs the frontier baseline. */
+export function describeCostDelta(swarm: number, baseline: number): CostDelta {
+  if (!(baseline > 0) || !Number.isFinite(swarm) || swarm < 0) return { strong: "n/a", rest: "vs", savedPct: NaN };
+  const r = swarm / baseline;
+  const savedPct = (1 - r) * 100;
+  if (r <= 0.98) return { strong: `${Math.round(savedPct)}%`, rest: "cheaper than", savedPct };
+  if (r < 1.02) return { strong: "about the same", rest: "cost as", savedPct };
+  return { strong: `${r.toFixed(1)}×`, rest: "more expensive than", savedPct };
+}

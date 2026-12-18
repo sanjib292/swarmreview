@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseDiff, prepareDiff } from "./diff";
 import { toMarkdown } from "./report";
-import { computeSavings } from "./savings";
+import { computeSavings, describeCostDelta } from "./savings";
+import { streamTitles } from "./preview";
 
 const D = `diff --git a/a.ts b/a.ts
 --- a/a.ts
@@ -54,4 +55,36 @@ test("markdown report contains sections and anchors", () => {
   assert.match(md, /## High \(1\)/);
   assert.match(md, /`a\.ts:3`/);
   assert.match(md, /\*\*Fix:\*\* F/);
+});
+
+test("describeCostDelta: the real MoneyPrinterTurbo#1785 numbers read as 76% cheaper, never negative", () => {
+  const d = describeCostDelta(0.0605, 0.2484);
+  assert.equal(d.strong, "76%");
+  assert.equal(d.rest, "cheaper than");
+  assert.ok(d.savedPct > 75 && d.savedPct < 76);
+  const user = describeCostDelta(0.063, 0.258);
+  assert.equal(user.strong, "76%");
+  assert.ok(!/[-~−]/.test(user.strong));
+});
+
+test("describeCostDelta: when swarm is pricier it says so instead of a negative or 0% saving", () => {
+  const d = describeCostDelta(0.5, 0.0625);
+  assert.equal(d.strong, "8.0×");
+  assert.equal(d.rest, "more expensive than");
+  assert.ok(!d.strong.includes("-"));
+  assert.equal(describeCostDelta(0.1, 0.1).strong, "about the same");
+  assert.equal(describeCostDelta(0.1, 0).strong, "n/a");
+  assert.equal(describeCostDelta(NaN, 1).strong, "n/a");
+});
+
+test("computeSavings never returns a negative percent", () => {
+  const dear = { model: "m", latencyMs: 1000, promptTokens: 1000, completionTokens: 1000, costUsd: 5, priceSource: "custom" as const, dropped: 0 };
+  assert.equal(computeSavings([dear], 1000).costSavedPct, 0);
+});
+
+test("streamTitles extracts titles from partial JSON and hides raw text", () => {
+  const partial = '{"findings":[{"title":"SQL injection in get()","severity":"critical","file":"a.ts"},{"title":"N+1 \\"posts\\" query","sev';
+  assert.deepEqual(streamTitles(partial), ["SQL injection in get()", 'N+1 "posts" query']);
+  assert.deepEqual(streamTitles('{"findings":[{"tit'), []);
+  assert.deepEqual(streamTitles(""), []);
 });

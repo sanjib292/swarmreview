@@ -6,7 +6,8 @@ import { SwarmViz, type VizStatus } from "@/components/SwarmViz";
 import { AGENTS } from "@/lib/agents";
 import { SAMPLE_DIFF } from "@/lib/demo";
 import { toMarkdown, shareText, type ReportInput } from "@/lib/report";
-import { BASELINE, computeSavings } from "@/lib/savings";
+import { streamTitles } from "@/lib/preview";
+import { BASELINE, computeSavings, describeCostDelta } from "@/lib/savings";
 import type { AgentId, AgentStats, MergedFinding, ReviewEvent, Severity } from "@/lib/types";
 
 type AgentState = { status: VizStatus; stream: string; count: number; model: string; stats?: AgentStats; error?: string; latencyMs?: number };
@@ -69,7 +70,7 @@ export default function Home() {
         patch(e.agent, { status: "running", model: e.model });
         break;
       case "agent_token":
-        setAgents((s) => ({ ...s, [e.agent]: { ...s[e.agent], stream: (s[e.agent].stream + e.text).slice(-700) } }));
+        setAgents((s) => ({ ...s, [e.agent]: { ...s[e.agent], stream: (s[e.agent].stream + e.text).slice(-30000) } }));
         break;
       case "agent_done":
         patch(e.agent, { status: "done", count: e.findings.length, stats: e.stats, model: e.stats.model, latencyMs: e.stats.latencyMs });
@@ -167,6 +168,7 @@ export default function Home() {
     return "Costs use Fireworks' published Standard-tier rates (fireworks.ai/pricing, checked 18 Dec 2026).";
   }, [stats]);
   const savings = useMemo(() => (summary && stats.length ? computeSavings(stats, summary.wall) : null), [summary, stats]);
+  const costDelta = describeCostDelta(savings?.swarmCost ?? 0, savings?.baselineCost ?? 0);
   const statsById = Object.fromEntries(AGENTS.map((a) => [a.id, agents[a.id].stats])) as Partial<Record<AgentId, AgentStats>>;
   const report: ReportInput | null =
     findings && summary && savings && meta
@@ -311,7 +313,24 @@ export default function Home() {
                     <span className="badge">{s.status === "done" ? `${s.count} found` : s.status}</span>
                   </h3>
                   <div className="model" title="Model routed to this agent">{s.model || "…"}</div>
-                  <div className="stream" aria-hidden="true">{s.error ?? (s.stream || "waiting…")}</div>
+                  <div className="stream" aria-hidden="true">
+                    {s.status === "error" ? (
+                      <span className="muted">Agent failed</span>
+                    ) : streamTitles(s.stream).length > 0 ? (
+                      <ul className="live-titles">
+                        {streamTitles(s.stream).map((t, i) => (
+                          <li key={i}>{t}</li>
+                        ))}
+                        {s.status === "running" && <li className="typing">analysing…</li>}
+                      </ul>
+                    ) : s.status === "done" ? (
+                      <span className="muted">No issues found</span>
+                    ) : s.status === "running" ? (
+                      <span className="typing">{s.stream ? "writing findings…" : "reading the diff…"}</span>
+                    ) : (
+                      <span className="muted">waiting…</span>
+                    )}
+                  </div>
                   {s.error && <div className="agent-err" role="alert">{s.error}</div>}
                   <div className="stats">
                     <span>⏱ <b>{secs(s.latencyMs)}</b></span>
@@ -337,7 +356,7 @@ export default function Home() {
         <>
           <section className="dash" aria-label="Cost and latency dashboard">
             <div className="tile"><div className="k">Wall time</div><div className="v">{secs(savings.swarmWallMs)}</div><div className="s"><b>{savings.parallelSpeedup.toFixed(1)}×</b> faster than the same calls in sequence ({secs(savings.sequentialMs)})</div></div>
-            <div className="tile"><div className="k">Swarm cost{meta?.mode === "demo" ? " (simulated tokens)" : ""}</div><div className="v">{usd(savings.swarmCost)}</div><div className="s"><b>~{Math.round(savings.costSavedPct)}%</b> less than {usd(savings.baselineCost)} on a frontier model*</div></div>
+            <div className="tile"><div className="k">Swarm cost{meta?.mode === "demo" ? " (simulated tokens)" : ""}</div><div className="v">{usd(savings.swarmCost)}</div><div className="s"><b>{costDelta.strong}</b> {costDelta.rest} {usd(savings.baselineCost)} on a frontier model*</div></div>
             <div className="tile"><div className="k">Findings</div><div className="v">{findings.length}</div><div className="s">{summary.raw} raw → {findings.length} after dedupe · <b>{summary.dropped}</b> false positives dropped</div></div>
             <div className="tile wide">
               <div className="k">Cost vs single frontier model*</div>

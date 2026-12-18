@@ -105,3 +105,9 @@ footer{margin-top:40px;text-align:center;color:#5f6980;font-size:12px}
 @media (max-width:520px){.agents,.how{grid-template-columns:1fr}main{padding:14px 12px 50px}.bars{grid-template-columns:60px 1fr 58px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
 [hidden]{display:none!important}
+
+.stream{display:block;overflow:auto;font:12.5px/1.4 system-ui,sans-serif;color:var(--text)}
+.live-titles{margin:0;padding:0;list-style:none}.live-titles li{padding:2px 0 2px 16px;position:relative;color:#d5daea}
+.live-titles li::before{content:"●";position:absolute;left:0;color:var(--accent);font-size:9px;top:6px}
+.typing{color:var(--mute)!important}.typing::after{content:"";animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}

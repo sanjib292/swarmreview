@@ -1,5 +1,5 @@
 import type { AgentId, AgentStats, MergedFinding, Severity } from "./types";
-import type { Savings } from "./savings";
+import { describeCostDelta, type Savings } from "./savings";
 
 const ORDER: Severity[] = ["critical", "high", "medium", "low"];
 const usd = (n: number) => (n < 0.01 ? `$${n.toFixed(5)}` : `$${n.toFixed(3)}`);
@@ -56,6 +56,9 @@ export function shareText(r: ReportInput): string {
   return (
     `🐝 SwarmReview: 4 specialist agents reviewed ${r.source} in ${(r.savings.swarmWallMs / 1000).toFixed(1)}s for ${usd(r.savings.swarmCost)} — ` +
     `${r.findings.length} findings (${crit} critical, ${high} high). ` +
-    `${r.savings.parallelSpeedup.toFixed(1)}× faster than sequential, ~${Math.round(r.savings.costSavedPct)}% cheaper than a single frontier model. Built on Fireworks AI.`
+    `${r.savings.parallelSpeedup.toFixed(1)}× faster than sequential, ${(() => {
+      const d = describeCostDelta(r.savings.swarmCost, r.savings.baselineCost);
+      return `${d.strong} ${d.rest} a single frontier model (assumed $3/$15 per 1M tokens)`;
+    })()}. Built on Fireworks AI.`
   );
 }
